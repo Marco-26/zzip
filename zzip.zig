@@ -3,7 +3,7 @@ const std = @import("std");
 const MAGIC_BYTES = "ZZIP";
 const VERSION :u8 = 1;
 
-const file_metadata = struct { filename: []u8, file_size: u64};
+const FileMetadata = struct { name: [:0]const u8, size: u64, content: []const u8, name_length: usize};
 
 pub fn main(init: std.process.Init) !void {
   const io = init.io;
@@ -21,17 +21,23 @@ pub fn main(init: std.process.Init) !void {
   std.debug.print("Zig Zip Magic Bytes: {s}\n", .{MAGIC_BYTES});
   std.debug.print("Zig Zip Version: {}\n", .{VERSION});
 
-  const file_content = read_file_content(file_name, io, allocator);
-  std.debug.print("File content: {s}", .{file_content});
-  
-  defer allocator.free(file_content);
+  const file_metadata = generate_file_metadata(file_name, io, allocator);
+  if(file_metadata) |metadata| {
+    std.debug.print("File content: {s}, file size: {}, file name: {s}, file name length: {}\n", .{metadata.content, metadata.size, metadata.name, metadata.name_length});
+    defer allocator.free(metadata.content);
+  }
 }
 
-pub fn read_file_content(file_name:[:0]const u8, io: std.Io, allocator: std.mem.Allocator) []const u8 {
+pub fn generate_file_metadata(file_name:[:0]const u8, io: std.Io, allocator: std.mem.Allocator) ?FileMetadata {
   const file_content = std.Io.Dir.cwd().readFileAlloc(io, file_name, allocator, .limited(10 * 1024 * 1024)) catch {
     std.debug.print("Error reading file\n", .{});
-    return "";
+    return null;
   };
-  
-  return file_content;
+
+  return FileMetadata{
+    .name_length = file_name.len,
+    .name = file_name,
+    .size = file_content.len,
+    .content = file_content
+  };
 }

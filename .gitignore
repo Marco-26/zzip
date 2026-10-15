@@ -1,0 +1,9 @@
+# Zig build artifacts
+.zig-cache/
+zig-out/
+zig-pkg/
+
+# Optional: build output directories
+zig-cache/
+build/
+build-*/

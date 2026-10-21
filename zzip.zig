@@ -2,9 +2,11 @@ const std = @import("std");
 
 const MAGIC_BYTES = "ZZIP";
 const VERSION: u8 = 1;
-const ZIP_EXTENSION = ".zzip";
+const ZZIP_EXTENSION = ".zzip";
 
 const FileMetadata = struct { name: [:0]const u8, size: u64, content: []const u8, name_length: u32};
+
+const ZZipFile = struct { magic_bytes: [4]u8, version: u8, zipped_file_metadata: FileMetadata };
 
 // ZIP MULTIPLE FILES IN LOOP (allow this in cli args)
 // ZIP ENTIRE FOLDER
@@ -20,13 +22,15 @@ pub fn main(init: std.process.Init) !void {
   
   std.debug.print("Zig Zip archive tools!\n", .{});
 
-  const file_metadata = generate_file_metadata(file_name, io, allocator);
-  if(file_metadata) |metadata| {
-    std.debug.print("File content: {s}, file size: {}, file name: {s}, file name length: {}\n", .{metadata.content, metadata.size, metadata.name, metadata.name_length});
-    defer allocator.free(metadata.content);
+  // const file_metadata = generate_file_metadata(file_name, io, allocator);
+  // if(file_metadata) |metadata| {
+  //   std.debug.print("File content: {s}, file size: {}, file name: {s}, file name length: {}\n", .{metadata.content, metadata.size, metadata.name, metadata.name_length});
+  //   defer allocator.free(metadata.content);
 
-    _ = create_zzip_file("exampleZip", io, allocator, metadata);
-  }
+  //   _ = create_zzip_file("exampleZip", io, allocator, metadata);
+  // }
+  // 
+  _ = read_zzip_file(file_name, io, allocator);
 }
 
 pub fn generate_file_metadata(file_name:[:0]const u8, io: std.Io, allocator: std.mem.Allocator) ?FileMetadata {
@@ -45,7 +49,7 @@ pub fn generate_file_metadata(file_name:[:0]const u8, io: std.Io, allocator: std
 
 
 pub fn create_zzip_file(zipfile_name: []const u8, io: std.Io, allocator: std.mem.Allocator, file_metadata: FileMetadata) ?std.Io.File {
-  const final_filename = std.mem.concat(allocator, u8, &.{zipfile_name, ZIP_EXTENSION}) catch {
+  const final_filename = std.mem.concat(allocator, u8, &.{zipfile_name, ZZIP_EXTENSION}) catch {
     std.debug.print("Error creating filename\n", .{});
     return null;
   };
@@ -65,4 +69,48 @@ pub fn create_zzip_file(zipfile_name: []const u8, io: std.Io, allocator: std.mem
   };
   
   return file;
+}
+
+pub fn read_zzip_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.mem.Allocator) ?ZZipFile {
+  if(!std.mem.endsWith(u8, zzip_file_name, ZZIP_EXTENSION)){
+    std.debug.print("Selected file is not zzip\n", .{});
+    return null;
+  }
+  
+  const zzip_file = std.Io.Dir.cwd().readFileAlloc(io, zzip_file_name, allocator, std.Io.Limit.unlimited) catch {
+    std.debug.print("Error creating zip file\n", .{});
+    return null;
+  };
+  defer allocator.free(zzip_file);
+
+  const magic_bytes = read_content_from_slice(4, zzip_file);
+  std.debug.print("Magic bytes from file: {s} \n", .{magic_bytes});
+
+  const version = read_content_from_slice(1, zzip_file);
+  std.debug.print("Version: {} \n", .{version[0]});
+
+  const file_name_length_bytes = read_content_from_slice(4, zzip_file);
+  const file_name_length = std.mem.readInt(u32, file_name_length_bytes[0..4], .little);
+  std.debug.print("File name length: {} \n", .{file_name_length});
+
+  const file_name = read_content_from_slice(file_name_length, zzip_file);
+  std.debug.print("File name: {s} \n", .{file_name});
+
+  const content_size_bytes = read_content_from_slice(8, zzip_file);
+  const content_size = std.mem.readInt(u64, content_size_bytes[0..8], .little);
+  std.debug.print("Content Size: {} \n", .{content_size});
+
+  const content = read_content_from_slice(content_size, zzip_file);
+  std.debug.print("Content: {s} \n", .{content});
+  
+
+  return null;
+}
+
+var content_index: u64 = 0;
+
+pub fn read_content_from_slice(size_in_bytes: u64, content: []u8) [] u8 {
+  const sliced_content = content[content_index..content_index + size_in_bytes];
+  content_index += size_in_bytes;
+  return sliced_content;
 }

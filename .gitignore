@@ -7,3 +7,5 @@ zig-pkg/
 zig-cache/
 build/
 build-*/
+
+.DS_Store

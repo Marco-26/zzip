@@ -22,7 +22,7 @@ pub fn main(init: std.process.Init) !void {
   if(file_metadata) |metadata| {
     std.debug.print("File size: {}, file name: {s}, file name length: {}\n", .{metadata.size, metadata.name, metadata.name_length});
 
-    _ = archive.create_zzip_file("exampleZip", io, allocator, metadata);
+    _ = archive.create_zzip_file("compressed", io, allocator, metadata);
     defer allocator.free(metadata.content);
   }
   

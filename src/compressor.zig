@@ -1,7 +1,12 @@
 const std = @import("std");
 const zlib = @import("zlib.zig");
 
-pub fn compress_data(original_data: []const u8, allocator: std.mem.Allocator) ?[]const u8 {
+pub const CompressedData = struct {
+  buffer: []u8,
+  len: usize
+};
+
+pub fn compress_data(original_data: []const u8, allocator: std.mem.Allocator) ?CompressedData {
   const capacity = zlib.compressBound(@intCast(original_data.len));
   
   const compressed = allocator.alloc(u8, @intCast(capacity)) catch {
@@ -14,8 +19,12 @@ pub fn compress_data(original_data: []const u8, allocator: std.mem.Allocator) ?[
   const res = zlib.compress2(compressed.ptr, &compressed_len, original_data.ptr, @intCast(original_data.len), zlib.Z_DEFAULT_COMPRESSION);
   if(res != zlib.Z_OK){
     std.debug.print("Error compressing data\n", .{});
+    defer allocator.free(compressed);
     return null;
   }
   
-  return compressed;
+  return .{
+    .buffer = compressed,
+    .len = @intCast(compressed_len)
+  };
 }

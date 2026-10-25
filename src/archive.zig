@@ -53,15 +53,17 @@ pub fn create_zzip_file(zipfile_name: []const u8, io: std.Io, allocator: std.mem
   const name_length_bytes = std.mem.toBytes(file_metadata.name_length); // this will give [4]const u8, because writePositional only works with u8
   const content_size_bytes = std.mem.toBytes(file_metadata.size);
 
-  const compressed_content = compressor.compress_data(file_metadata.content, allocator);
+  const result = compressor.compress_data(file_metadata.content, allocator);
 
-  if(compressed_content) |compressed|{
-    _ = file.writePositional(io, &.{format.MAGIC_BYTES, &.{format.VERSION}, &name_length_bytes, file_metadata.name, &content_size_bytes, compressed }, 0) catch {
+  if(result) |compressed|{
+    _ = file.writePositional(io, &.{format.MAGIC_BYTES, &.{format.VERSION}, &name_length_bytes, file_metadata.name, &content_size_bytes, compressed.buffer[0..compressed.len] }, 0) catch {
       std.debug.print("Error writing to file\n", .{});
       return null;
     };
 
-    defer allocator.free(compressed);
+    std.debug.print("Compressed content length {}\n", .{compressed.len});
+    
+    defer allocator.free(compressed.buffer);
   }
   
   return file;

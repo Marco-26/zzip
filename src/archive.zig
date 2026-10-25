@@ -28,12 +28,22 @@ pub fn read_zzip_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.m
   const file_name = file_utils.read_content_from_slice(file_name_length, zzip_file);
   std.debug.print("File name: {s} \n", .{file_name});
 
-  const content_size_bytes = file_utils.read_content_from_slice(8, zzip_file);
-  const content_size = std.mem.readInt(u64, content_size_bytes[0..8], .little);
-  std.debug.print("Content Size: {} \n", .{content_size});
+  const original_content_size_bytes = file_utils.read_content_from_slice(8, zzip_file);
+  const original_content_size = std.mem.readInt(u64, original_content_size_bytes[0..8], .little);
+  std.debug.print("Original content Size: {d} \n", .{original_content_size});
 
-  const compressed_data = file_utils.read_content_from_slice(content_size, zzip_file);
-  std.debug.print("Content: {s} \n", .{compressed_data});
+  const compressed_content_size_bytes = file_utils.read_content_from_slice(8, zzip_file);
+  const compressed_content_size = std.mem.readInt(u64, compressed_content_size_bytes[0..8], .little);
+  std.debug.print("Compressed content Size: {d} \n", .{compressed_content_size});
+
+  const compressed_data = file_utils.read_content_from_slice(compressed_content_size, zzip_file);
+
+  const decompressed_data = compressor.decompress_data(original_content_size, compressed_data, allocator);
+
+  if(decompressed_data) |data|{
+    std.debug.print("Decompressed data: {s}\n", .{data[0..100]});
+    defer allocator.free(data);
+  }
 
   return null;
 }
@@ -51,12 +61,15 @@ pub fn create_zzip_file(zipfile_name: []const u8, io: std.Io, allocator: std.mem
   };
 
   const name_length_bytes = std.mem.toBytes(file_metadata.name_length); // this will give [4]const u8, because writePositional only works with u8
-  const content_size_bytes = std.mem.toBytes(file_metadata.size);
+  const original_content_size_bytes = std.mem.toBytes(file_metadata.size);
 
   const result = compressor.compress_data(file_metadata.content, allocator);
 
   if(result) |compressed|{
-    _ = file.writePositional(io, &.{format.MAGIC_BYTES, &.{format.VERSION}, &name_length_bytes, file_metadata.name, &content_size_bytes, compressed.buffer[0..compressed.len] }, 0) catch {
+    const compressed_size: u64 = @intCast(compressed.len);
+    const compressed_content_size_bytes = std.mem.toBytes(std.mem.nativeToLittle(u64, compressed_size));
+        
+    _ = file.writePositional(io, &.{format.MAGIC_BYTES, &.{format.VERSION}, &name_length_bytes, file_metadata.name, &original_content_size_bytes, &compressed_content_size_bytes, compressed.buffer[0..compressed.len] }, 0) catch {
       std.debug.print("Error writing to file\n", .{});
       return null;
     };

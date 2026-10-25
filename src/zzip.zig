@@ -17,14 +17,14 @@ pub fn main(init: std.process.Init) !void {
   
   std.debug.print("Zig Zip archive tools!\n", .{});
 
-  const file_metadata = file_utils.generate_file_metadata(file_name, io, allocator);
+  // const file_metadata = file_utils.generate_file_metadata(file_name, io, allocator);
   
-  if(file_metadata) |metadata| {
-    std.debug.print("File size: {}, file name: {s}, file name length: {}\n", .{metadata.size, metadata.name, metadata.name_length});
+  // if(file_metadata) |metadata| {
+  //    std.debug.print("File size: {}, file name: {s}, file name length: {}\n", .{metadata.size, metadata.name, metadata.name_length});
 
-    _ = archive.create_zzip_file("compressed", io, allocator, metadata);
-    defer allocator.free(metadata.content);
-  }
+  //    _ = archive.create_zzip_file("compressed", io, allocator, metadata);
+  //    defer allocator.free(metadata.content);
+  // }
   
-  //_ = read_zzip_file(file_name, io, allocator);
+ _ = archive.read_zzip_file(file_name, io, allocator);
 }

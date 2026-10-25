@@ -28,3 +28,21 @@ pub fn compress_data(original_data: []const u8, allocator: std.mem.Allocator) ?C
     .len = @intCast(compressed_len)
   };
 }
+
+pub fn decompress_data(original_data_size: u64, compressed_data: [] const u8, allocator: std.mem.Allocator) ?[]u8 {
+  const buffer = allocator.alloc(u8, original_data_size) catch {
+    std.debug.print("Error creating memory for decompressed data\n", .{});
+    return null;
+  };
+
+  var buffer_len: c_ulong = @intCast(buffer.len);
+
+  const res = zlib.uncompress(buffer.ptr, &buffer_len, compressed_data.ptr, @intCast(compressed_data.len));
+  if(res != zlib.Z_OK){
+    std.debug.print("Error decompressing data {d}\n", .{res});
+    defer allocator.free(buffer);
+    return null;
+  }
+  
+  return buffer[0..buffer_len];
+}

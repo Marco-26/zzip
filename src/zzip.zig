@@ -20,11 +20,17 @@ pub fn main(init: std.process.Init) !void {
   // const file_metadata = file_utils.generate_file_metadata(file_name, io, allocator);
   
   // if(file_metadata) |metadata| {
-  //    std.debug.print("File size: {}, file name: {s}, file name length: {}\n", .{metadata.size, metadata.name, metadata.name_length});
+  //     std.debug.print("File size: {}, file name: {s}, file name length: {}\n", .{metadata.size, metadata.name, metadata.name_length});
 
-  //    _ = archive.create_zzip_file("compressed", io, allocator, metadata);
-  //    defer allocator.free(metadata.content);
+  //     _ = archive.create_zzip_file("compressed.zzip", io, allocator, metadata);
+  //     defer allocator.free(metadata.content);
   // }
   
- _ = archive.read_zzip_file(file_name, io, allocator);
+  const zzip_file = archive.read_zzip_file(file_name, io, allocator);
+  if(zzip_file) |data|{
+    std.debug.print("Zzip content: {s}", .{data.zipped_file_metadata.content[0..100]});
+    defer allocator.free(data.zipped_file_metadata.content);
+
+    _ = file_utils.create_file(data.zipped_file_metadata.name, &.{data.zipped_file_metadata.content}, io);
+ }
 }

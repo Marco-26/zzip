@@ -20,10 +20,10 @@ pub fn main(init: std.process.Init) !void {
   const file_metadata = file_utils.generate_file_metadata(file_name, io, allocator);
   
   if(file_metadata) |metadata| {
-    std.debug.print("File content: {s}, file size: {}, file name: {s}, file name length: {}\n", .{metadata.content, metadata.size, metadata.name, metadata.name_length});
-    defer allocator.free(metadata.content);
+    std.debug.print("File size: {}, file name: {s}, file name length: {}\n", .{metadata.size, metadata.name, metadata.name_length});
 
     _ = archive.create_zzip_file("exampleZip", io, allocator, metadata);
+    defer allocator.free(metadata.content);
   }
   
   //_ = read_zzip_file(file_name, io, allocator);

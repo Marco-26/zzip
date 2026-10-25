@@ -60,6 +60,8 @@ pub fn create_zzip_file(zipfile_name: []const u8, io: std.Io, allocator: std.mem
       std.debug.print("Error writing to file\n", .{});
       return null;
     };
+
+    defer allocator.free(compressed);
   }
   
   return file;

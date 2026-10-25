@@ -1,5 +1,5 @@
 const std = @import("std");
-const zlib = @import("libs/zlib.zig");
+const zlib = @import("zlib.zig");
 
 pub fn compress_data(original_data: []const u8, allocator: std.mem.Allocator) ?[]const u8 {
   const capacity = zlib.compressBound(@intCast(original_data.len));
@@ -8,7 +8,6 @@ pub fn compress_data(original_data: []const u8, allocator: std.mem.Allocator) ?[
     std.debug.print("Error creating memory for compressed data\n", .{});
     return null;
   };
-  defer allocator.free(compressed);
 
   var compressed_len: c_ulong = @intCast(compressed.len);
 

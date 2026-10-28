@@ -54,9 +54,8 @@ pub fn decompress_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.
           std.debug.print("Error allocating memory", .{});
           return null;
         },
-        .size = original_content_size,
+        .content_size = original_content_size,
         .content = data,
-        .name_length = file_name_length
       },
     };
   }
@@ -65,8 +64,8 @@ pub fn decompress_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.
 }
 
 pub fn compress_file(zipfile_name: []const u8, io: std.Io, allocator: std.mem.Allocator, file_metadata: format.FileMetadata) ?std.Io.File {
-  const name_length_bytes = std.mem.toBytes(file_metadata.name_length); // this will give [4]const u8, because writePositional only works with u8
-  const original_content_size_bytes = std.mem.toBytes(file_metadata.size);
+  const name_length_bytes = std.mem.toBytes(file_metadata.name.len); // this will give [4]const u8, because writePositional only works with u8
+  const original_content_size_bytes = std.mem.toBytes(file_metadata.content_size);
 
   const result = compressor.compress_data(file_metadata.content, allocator);
 

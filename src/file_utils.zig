@@ -10,9 +10,8 @@ pub fn generate_file_metadata(file_name:[:0]const u8, io: std.Io, allocator: std
   std.debug.print("Original file size {}\n", .{file_content.len});
 
   return format.FileMetadata{
-    .name_length = @intCast(file_name.len),
     .name = file_name,
-    .size = file_content.len,
+    .content_size = file_content.len,
     .content = file_content
   };
 }

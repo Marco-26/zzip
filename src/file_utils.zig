@@ -17,14 +17,6 @@ pub fn generate_file_metadata(file_name:[:0]const u8, io: std.Io, allocator: std
   };
 }
 
-var content_index: u64 = 0;
-
-pub fn read_content_from_slice(size_in_bytes: u64, content: []u8) [] u8 {
-  const sliced_content = content[content_index..content_index + size_in_bytes];
-  content_index += size_in_bytes;
-  return sliced_content;
-}
-
 pub fn create_file(file_path: []const u8, file_content: []const []const u8, io: std.Io) ?std.Io.File{
   const file = std.Io.Dir.cwd().createFile(io, file_path, .{}) catch {
     std.debug.print("Error creating zip file\n", .{});

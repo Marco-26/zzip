@@ -24,3 +24,17 @@ pub fn read_content_from_slice(size_in_bytes: u64, content: []u8) [] u8 {
   content_index += size_in_bytes;
   return sliced_content;
 }
+
+pub fn create_file(file_path: []const u8, file_content: []const []const u8, io: std.Io) ?std.Io.File{
+  const file = std.Io.Dir.cwd().createFile(io, file_path, .{}) catch {
+    std.debug.print("Error creating zip file\n", .{});
+    return null;
+  };
+  
+  _ = file.writePositional(io, file_content, 0) catch {
+    std.debug.print("Error writing to file\n", .{});
+    return null;
+  };
+
+  return file;
+}

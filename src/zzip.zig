@@ -1,30 +1,22 @@
 const std = @import("std");
-const archive = @import("archive.zig");
 const file_utils = @import("file_utils.zig");
+const archive = @import("archive.zig");
 
-// ZIP MULTIPLE FILES IN LOOP (allow this in cli args)
-// ZIP ENTIRE FOLDER
-// cli args to zip or unzip certain files
-
-pub fn main(init: std.process.Init) !void {
-  const io = init.io;
-  const allocator = init.gpa;
+pub fn zip_file(file_name: [:0]const u8, io: std.Io, allocator: std.mem.Allocator) void {
+  const file_metadata = file_utils.generate_file_metadata(file_name, io, allocator);
   
-  const minimal = init.minimal;
-  const args = try minimal.args.toSlice(init.arena.allocator());
+  if(file_metadata) |metadata| {
+      _ = archive.compress_file("compressed.zzip", io, allocator, metadata);
+      defer allocator.free(metadata.content);
+  }
+}
 
-  const file_name = args[1];
-  
-  std.debug.print("Zig Zip archive tools!\n", .{});
+pub fn unzip_file(file_name: [:0]const u8, io: std.Io, allocator: std.mem.Allocator) void {
+  const zzip_file = archive.decompress_file(file_name, io, allocator);
+  if(zzip_file) |data|{
+    _ = file_utils.create_file(data.zipped_file_metadata.name, &.{data.zipped_file_metadata.content}, io);
 
-  // const file_metadata = file_utils.generate_file_metadata(file_name, io, allocator);
-  
-  // if(file_metadata) |metadata| {
-  //    std.debug.print("File size: {}, file name: {s}, file name length: {}\n", .{metadata.size, metadata.name, metadata.name_length});
-
-  //    _ = archive.create_zzip_file("compressed", io, allocator, metadata);
-  //    defer allocator.free(metadata.content);
-  // }
-  
- _ = archive.read_zzip_file(file_name, io, allocator);
+    defer allocator.free(data.zipped_file_metadata.name);
+    defer allocator.free(data.zipped_file_metadata.content);
+ }
 }

@@ -3,7 +3,7 @@ const compressor = @import("compressor.zig");
 const file_utils = @import("file_utils.zig");
 const format = @import("format.zig");
 
-pub fn read_zzip_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.mem.Allocator) ?format.ZZipFile {
+pub fn decompress_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.mem.Allocator) ?format.ZZipFile {
   if(!std.mem.endsWith(u8, zzip_file_name, format.ZZIP_EXTENSION)){
     std.debug.print("Selected file is not zzip\n", .{});
     return null;
@@ -25,7 +25,7 @@ pub fn read_zzip_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.m
   const file_name_length = std.mem.readInt(u32, file_name_length_bytes[0..4], .little);
   std.debug.print("File name length: {} \n", .{file_name_length});
 
-  const file_name = file_utils.read_content_from_slice(file_name_length, zzip_file);
+  const file_name: []const u8 = file_utils.read_content_from_slice(file_name_length, zzip_file);
   std.debug.print("File name: {s} \n", .{file_name});
 
   const original_content_size_bytes = file_utils.read_content_from_slice(8, zzip_file);
@@ -40,26 +40,26 @@ pub fn read_zzip_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.m
 
   const decompressed_data = compressor.decompress_data(original_content_size, compressed_data, allocator);
 
-  if(decompressed_data) |data|{
-    std.debug.print("Decompressed data: {s}\n", .{data[0..100]});
-    defer allocator.free(data);
+  if(decompressed_data) |data| {
+    return .{
+      .version = version[0],
+      .magic_bytes = magic_bytes[0..4].*,
+      .zipped_file_metadata = .{
+        .name = allocator.dupe(u8, file_name) catch {
+          std.debug.print("Error allocating memory", .{});
+          return null;
+        },
+        .size = original_content_size,
+        .content = data,
+        .name_length = file_name_length
+      },
+    };
   }
 
   return null;
 }
 
-pub fn create_zzip_file(zipfile_name: []const u8, io: std.Io, allocator: std.mem.Allocator, file_metadata: format.FileMetadata) ?std.Io.File {
-  const final_filename = std.mem.concat(allocator, u8, &.{zipfile_name, format.ZZIP_EXTENSION}) catch {
-    std.debug.print("Error creating filename\n", .{});
-    return null;
-  };
-  defer allocator.free(final_filename);
-  
-  const file = std.Io.Dir.cwd().createFile(io, final_filename, .{}) catch {
-    std.debug.print("Error creating zip file\n", .{});
-    return null;
-  };
-
+pub fn compress_file(zipfile_name: []const u8, io: std.Io, allocator: std.mem.Allocator, file_metadata: format.FileMetadata) ?std.Io.File {
   const name_length_bytes = std.mem.toBytes(file_metadata.name_length); // this will give [4]const u8, because writePositional only works with u8
   const original_content_size_bytes = std.mem.toBytes(file_metadata.size);
 
@@ -68,16 +68,10 @@ pub fn create_zzip_file(zipfile_name: []const u8, io: std.Io, allocator: std.mem
   if(result) |compressed|{
     const compressed_size: u64 = @intCast(compressed.len);
     const compressed_content_size_bytes = std.mem.toBytes(std.mem.nativeToLittle(u64, compressed_size));
-        
-    _ = file.writePositional(io, &.{format.MAGIC_BYTES, &.{format.VERSION}, &name_length_bytes, file_metadata.name, &original_content_size_bytes, &compressed_content_size_bytes, compressed.buffer[0..compressed.len] }, 0) catch {
-      std.debug.print("Error writing to file\n", .{});
-      return null;
-    };
-
-    std.debug.print("Compressed content length {}\n", .{compressed.len});
-    
     defer allocator.free(compressed.buffer);
+
+    return file_utils.create_file(zipfile_name, &.{format.MAGIC_BYTES, &.{format.VERSION}, &name_length_bytes, file_metadata.name, &original_content_size_bytes, &compressed_content_size_bytes, compressed.buffer[0..compressed.len] }, io);
   }
-  
-  return file;
+
+  return null;
 }

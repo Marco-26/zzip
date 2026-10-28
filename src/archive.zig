@@ -2,6 +2,7 @@ const std = @import("std");
 const compressor = @import("compressor.zig");
 const file_utils = @import("file_utils.zig");
 const format = @import("format.zig");
+const SliceReader = @import("slice_reader.zig").SliceReader;
 
 pub fn decompress_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.mem.Allocator) ?format.ZZipFile {
   if(!std.mem.endsWith(u8, zzip_file_name, format.ZZIP_EXTENSION)){
@@ -15,28 +16,32 @@ pub fn decompress_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.
   };
   defer allocator.free(zzip_file);
 
-  const magic_bytes = file_utils.read_content_from_slice(4, zzip_file);
+  var reader = SliceReader{
+    .content = zzip_file
+  };
+
+  const magic_bytes = reader.read_content_from_slice(4);
   std.debug.print("Magic bytes from file: {s} \n", .{magic_bytes});
 
-  const version = file_utils.read_content_from_slice(1, zzip_file);
+  const version = reader.read_content_from_slice(1);
   std.debug.print("Version: {} \n", .{version[0]});
 
-  const file_name_length_bytes = file_utils.read_content_from_slice(4, zzip_file);
+  const file_name_length_bytes = reader.read_content_from_slice(4);
   const file_name_length = std.mem.readInt(u32, file_name_length_bytes[0..4], .little);
   std.debug.print("File name length: {} \n", .{file_name_length});
 
-  const file_name: []const u8 = file_utils.read_content_from_slice(file_name_length, zzip_file);
+  const file_name: []const u8 = reader.read_content_from_slice(file_name_length);
   std.debug.print("File name: {s} \n", .{file_name});
 
-  const original_content_size_bytes = file_utils.read_content_from_slice(8, zzip_file);
+  const original_content_size_bytes = reader.read_content_from_slice(8);
   const original_content_size = std.mem.readInt(u64, original_content_size_bytes[0..8], .little);
   std.debug.print("Original content Size: {d} \n", .{original_content_size});
 
-  const compressed_content_size_bytes = file_utils.read_content_from_slice(8, zzip_file);
+  const compressed_content_size_bytes = reader.read_content_from_slice(8);
   const compressed_content_size = std.mem.readInt(u64, compressed_content_size_bytes[0..8], .little);
   std.debug.print("Compressed content Size: {d} \n", .{compressed_content_size});
 
-  const compressed_data = file_utils.read_content_from_slice(compressed_content_size, zzip_file);
+  const compressed_data = reader.read_content_from_slice(compressed_content_size);
 
   const decompressed_data = compressor.decompress_data(original_content_size, compressed_data, allocator);
 

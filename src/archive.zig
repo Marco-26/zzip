@@ -64,7 +64,13 @@ pub fn decompress_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.
 }
 
 pub fn compress_file(zipfile_name: []const u8, io: std.Io, allocator: std.mem.Allocator, file_metadata: format.FileMetadata) ?std.Io.File {
-  const name_length_bytes = std.mem.toBytes(file_metadata.name.len); // this will give [4]const u8, because writePositional only works with u8
+  // cast because len is usize, and we want u32
+  // u32 = [4]u8
+  const name_len = std.math.cast(u32, file_metadata.name.len) orelse return null;
+  var name_length_bytes: [4]u8 = undefined;
+
+  std.mem.writeInt(u32, &name_length_bytes, name_len, .little);
+
   const original_content_size_bytes = std.mem.toBytes(file_metadata.content_size);
 
   const result = compressor.compress_data(file_metadata.content, allocator);

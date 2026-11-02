@@ -23,6 +23,11 @@ pub fn decompress_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.
   const magic_bytes = reader.read_content_from_slice(4);
   std.debug.print("Magic bytes from file: {s} \n", .{magic_bytes});
 
+  if(!std.mem.eql(u8, magic_bytes, format.MAGIC_BYTES)){
+    std.debug.print("Selected file is not zzip\n", .{});
+    return null;
+  }
+
   const version = reader.read_content_from_slice(1);
   std.debug.print("Version: {} \n", .{version[0]});
 

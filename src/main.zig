@@ -4,7 +4,6 @@ const zzip = @import("zzip.zig");
 
 // TODO: ZIP MULTIPLE FILES IN LOOP (allow this in cli args)
 // TODO: ZIP ENTIRE FOLDER
-// TODO: make a struct specifically to read slices, to remove the random global variable and function from file_utils
 
 pub fn main(init: std.process.Init) !void {
   const io = init.io;

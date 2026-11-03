@@ -12,18 +12,19 @@ pub fn main(init: std.process.Init) !void {
   const minimal = init.minimal;
   const args_cli = try minimal.args.toSlice(init.arena.allocator());
 
-  const parsed_args = args_utils.process_args(args_cli);
+  const parsed_args = try args_utils.process_args(args_cli);
 
-  if(parsed_args) |args|{
-    std.debug.print("Zig Zip archive tools!\n", .{});
+  std.debug.print("Zig Zip archive tools!\n", .{});
   
-    switch (args.operation) {
-      args_utils.Operation.ZIP => {
-        zzip.zip_file(args.filename, io, allocator);
-      },
-      args_utils.Operation.UNZIP => {
-        zzip.unzip_file(args.filename, io, allocator);
-      }
+  switch (parsed_args.operation) {
+    args_utils.Operation.ZIP => {
+      try zzip.zip_file(parsed_args.filename, io, allocator);
+    },
+    args_utils.Operation.UNZIP => {
+      zzip.unzip_file(parsed_args.filename, io, allocator) catch |err| switch (err) {
+        error.NotAZzipFile => std.debug.print("That file isn't a .zzip archive\n", .{}),
+        else => return err,
+      };
     }
   }
 }

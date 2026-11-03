@@ -12,11 +12,16 @@ pub const Args = struct {
   filename: [:0]const u8,
 };
 
-pub fn process_args(args: []const [:0]const u8) ?Args {
+pub fn process_args(args: []const [:0]const u8) !Args {
   if(std.mem.eql(u8, args[1], UNZIP_ARG)){
+    if(args.len <= 2){
+      std.debug.print("Wrong arguments, missing filename", .{});
+      return error.WrongArguments;
+    }
+    
     if(args[2].len == 0){
       std.debug.print("Wrong arguments, missing filename", .{});
-      return null;
+      return error.WrongArguments;
     }
     
     return .{

@@ -6,22 +6,17 @@ pub const CompressedData = struct {
   len: usize
 };
 
-pub fn compress_data(original_data: []const u8, allocator: std.mem.Allocator) ?CompressedData {
+pub fn compress_data(original_data: []const u8, allocator: std.mem.Allocator) !CompressedData {
   const capacity = zlib.compressBound(@intCast(original_data.len));
   
-  const compressed = allocator.alloc(u8, @intCast(capacity)) catch {
-    std.debug.print("Error creating memory for compressed data\n", .{});
-    return null;
-  };
+  const compressed = try allocator.alloc(u8, @intCast(capacity));
+  errdefer allocator.free(compressed);
 
   var compressed_len: c_ulong = @intCast(compressed.len);
 
   const res = zlib.compress2(compressed.ptr, &compressed_len, original_data.ptr, @intCast(original_data.len), zlib.Z_DEFAULT_COMPRESSION);
-  if(res != zlib.Z_OK){
-    std.debug.print("Error compressing data\n", .{});
-    defer allocator.free(compressed);
-    return null;
-  }
+
+  if(res != zlib.Z_OK) return error.CompressingData;
   
   return .{
     .buffer = compressed,
@@ -29,20 +24,15 @@ pub fn compress_data(original_data: []const u8, allocator: std.mem.Allocator) ?C
   };
 }
 
-pub fn decompress_data(original_data_size: u64, compressed_data: [] const u8, allocator: std.mem.Allocator) ?[]u8 {
-  const buffer = allocator.alloc(u8, original_data_size) catch {
-    std.debug.print("Error creating memory for decompressed data\n", .{});
-    return null;
-  };
-
+pub fn decompress_data(original_data_size: u64, compressed_data: [] const u8, allocator: std.mem.Allocator) ![]u8 {
+  const buffer = try allocator.alloc(u8, original_data_size);
+  errdefer allocator.free(buffer);
+  
   var buffer_len: c_ulong = @intCast(buffer.len);
 
   const res = zlib.uncompress(buffer.ptr, &buffer_len, compressed_data.ptr, @intCast(compressed_data.len));
-  if(res != zlib.Z_OK){
-    std.debug.print("Error decompressing data {d}\n", .{res});
-    defer allocator.free(buffer);
-    return null;
-  }
+  if(res != zlib.Z_OK)  return error.DecompressingData;
+  if(buffer_len != buffer.len) return error.SizeMismatch;
   
   return buffer[0..buffer_len];
 }

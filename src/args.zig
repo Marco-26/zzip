@@ -13,6 +13,11 @@ pub const Args = struct {
 };
 
 pub fn process_args(args: []const [:0]const u8) !Args {
+  if(args.len <= 1){
+    std.debug.print("Specify the file to zip.", .{});
+    return error.WrongArguments;
+  }
+  
   if(std.mem.eql(u8, args[1], UNZIP_ARG)){
     if(args.len <= 2){
       std.debug.print("Wrong arguments, missing filename", .{});

@@ -54,7 +54,7 @@ Every archive uses this layout. All integers are little-endian.
 | 17 + N | 8    | `u64` | Compressed size (`M`)          |
 | 25 + N | M    | bytes | zlib-compressed data           |
 
-Example header for `data/data.txt`:
+Example header:
 
 ```
 5a5a4950 01 0d000000 646174612f...   ZZIP · v1 · name length 13 · "data/..."

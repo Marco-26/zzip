@@ -30,7 +30,7 @@ The binary is written to `zig-out/bin/zzip`.
 ./zig-out/bin/zzip path/to/file.txt
 ```
 
-This creates `compressed.zzip` in the current directory.
+This creates `compressed.zzip` in the current directory, replacing any existing one.
 
 **Decompress an archive:**
 
@@ -38,7 +38,8 @@ This creates `compressed.zzip` in the current directory.
 ./zig-out/bin/zzip -u compressed.zzip
 ```
 
-This restores the original file at the path it was compressed from.
+This restores the file into the current directory, under its original name. Folders
+are not stored, so `path/to/file.txt` comes back as `file.txt`.
 
 ## The .zzip format
 
@@ -57,7 +58,7 @@ Every archive uses this layout. All integers are little-endian.
 Example header:
 
 ```
-5a5a4950 01 0d000000 646174612f...   ZZIP · v1 · name length 13 · "data/..."
+5a5a4950 01 08000000 646174612e747874   ZZIP · v1 · name length 8 · "data.txt"
 ```
 
 ## Project structure
@@ -78,17 +79,17 @@ Example header:
 
 - One file per archive
 - Input files are limited to 10 MB, and are loaded fully into memory
-- The output name is always `compressed.zzip`
+- The output name is always `compressed.zzip`, so a second zip replaces the first
 - Extracting overwrites existing files without asking
-- Only the magic bytes are checked when reading, so only open archives you trust
+- There is no limit on the size an archive can unpack to, so only open archives you trust
 
 ## Roadmap
 
 - [x] Build with `zig build`
 - [x] Use Zig error unions for error handling
 - [x] Validate magic bytes when reading
-- [ ] Check the format version when reading
-- [ ] Sanitize stored file names (prevent writing outside the target folder)
+- [x] Check the format version when reading
+- [x] Sanitize stored file names (prevent writing outside the target folder)
 - [ ] Round-trip tests
 - [ ] Name the output after the input (`file.txt` → `file.txt.zzip`)
 - [ ] Multiple files and whole folders per archive
@@ -104,3 +105,7 @@ Example header:
 - Endianness, and why a file format has to specify it
 - Calling a C library (zlib) from Zig
 - Manual memory management with allocators, and catching leaks and double frees with Zig's debug allocator
+
+## License
+
+[MIT](LICENSE)

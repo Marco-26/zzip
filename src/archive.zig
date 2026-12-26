@@ -20,11 +20,15 @@ pub fn decompress_file(zzip_file_name: [:0]const u8, io: std.Io, allocator: std.
     const version = try reader.read_content_from_slice(1);
     std.log.debug("Version: {} \n", .{version[0]});
 
+    if (version[0] != format.VERSION) {
+        return error.UnsupportedVersion;
+    }
+
     const file_name_length_bytes = try reader.read_content_from_slice(4);
     const file_name_length = std.mem.readInt(u32, file_name_length_bytes[0..4], .little);
     std.log.debug("File name length: {} \n", .{file_name_length});
 
-    const file_name: []const u8 = try reader.read_content_from_slice(file_name_length);
+    const file_name: []const u8 = std.fs.path.basename(try reader.read_content_from_slice(file_name_length));
     std.log.debug("File name: {s} \n", .{file_name});
 
     const original_content_size_bytes = try reader.read_content_from_slice(8);

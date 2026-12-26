@@ -14,5 +14,9 @@ pub fn create_file(file_path: []const u8, file_content: []const []const u8, io: 
     const file = try std.Io.Dir.cwd().createFile(io, file_path, .{});
     defer file.close(io);
 
-    _ = try file.writePositional(io, file_content, 0);
+    var offset: u64 = 0;
+    for (file_content) |content| {
+        try file.writePositionalAll(io, content, offset);
+        offset += content.len;
+    }
 }
